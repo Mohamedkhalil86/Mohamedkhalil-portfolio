@@ -85,7 +85,10 @@ font-size:clamp(100px,19.5vw,320px);font-weight:800;line-height:.95;letter-spaci
 html[lang="ar"] .giant-name{font-size:clamp(120px,20vw,320px);line-height:1.2}
 .hand-note{position:absolute;top:29%;inset-inline-start:5.5%;z-index:6;font-family:"Caveat",cursive;font-size:clamp(30px,3.4vw,52px);
 font-weight:700;color:#fff;transform:rotate(-8deg);text-shadow:0 3px 14px rgba(10,31,22,.35);pointer-events:none}
-html[dir="rtl"] .hand-note{transform:rotate(8deg)}
+/* dir="ltr" on the note itself pins inset-inline-start to the left even in
+   RTL, where the card hangs on the left — mirror it to the right so it
+   never sits across the card photo. */
+html[dir="rtl"] .hand-note{left:auto;right:5.5%;transform:rotate(8deg)}
 .giant-name .ch{display:inline-block;will-change:transform}
 .stage-labels{position:absolute;top:88px;inset-inline:0;z-index:6;display:flex;justify-content:space-between;gap:12px;padding:0 4vw;pointer-events:none}
 .label-group{display:flex;gap:10px}
@@ -501,6 +504,7 @@ footer{border-top:1px solid var(--line);padding:34px 0;position:relative;z-index
   .giant-name{font-size:20.5vw;top:12%}
   html[lang="ar"] .giant-name{font-size:23vw}
   .hand-note{top:20%;inset-inline-start:3%;font-size:24px}
+  html[dir="rtl"] .hand-note{right:3%}
   .desk{width:40%;height:21%}
   .desk .mug{display:none}
   .stage-labels{top:84px;padding:0 16px}
@@ -1140,6 +1144,16 @@ function initMotion(intro){
   if(mqTween){mqTween.kill();mqTween=null}
   /* clean slate: no reveal may leave anything faded or offset (e.g. after a language switch mid-animation) */
   gsap.set(".group,.rv,.key,.ct-line",{clearProps:"opacity,transform,rotate"});
+  /* Hero from-tweens capture their end values from the element's current
+     state. On a language switch at the top of the page the card is still
+     parked above the stage (yPercent:-112), so a rebuilt timeline would
+     animate it from -112 back to -112 and it would never drop in — in
+     Arabic or back in English. Kill the old timeline and reset every hero
+     element to its natural CSS state first, so the drop/swing rebuilds
+     identically in both languages. */
+  if(window.__heroTl){window.__heroTl.kill();window.__heroTl=null}
+  gsap.set("#heroName .ch,.hand-note,#personWrap,.desk,.hero-shadow,.person-haze,#devCard,.giant-name,.scroll-hint,.stage-labels",
+    {clearProps:"opacity,transform,rotate,scale"});
   if(REDUCED){ return; }
 
   /* progress bar */
@@ -1155,6 +1169,7 @@ function initMotion(intro){
   var hdir=(lang==="ar")?-1:1;
   if(typeof ScrollTrigger!=="undefined"){
     var stl=gsap.timeline({defaults:{ease:"none"},paused:true});
+    window.__heroTl=stl;
     /* 1 \u2014 giant name + hand note */
     stl.from("#heroName .ch",{yPercent:16,opacity:.55,duration:.18,stagger:.018,ease:"power3.out",immediateRender:true},0)
        .from(".hand-note",{opacity:0,scale:.55,rotate:-22,duration:.1,ease:"back.out(2)",immediateRender:true},.1)
